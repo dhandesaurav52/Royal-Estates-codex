@@ -1,0 +1,315 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: homepage_sections
+// Document ID: auto-generated
+// Fields:
+//   - type: string (required) - hero, features, testimonials, pricing, cta, footer
+//   - title: string (required)
+//   - subtitle: string (optional)
+//   - content: string (optional) - JSON string
+//   - images: list (optional)
+//   - ctaText: string (optional)
+//   - ctaLink: string (optional)
+//   - order: int (required)
+//   - isActive: bool (required)
+//
+// Collection: ads
+// Document ID: auto-generated
+// Fields:
+//   - title: string (optional)
+//   - imageUrl: string (required)
+//   - redirectUrl: string (optional)
+//   - position: string (required) - top, mid, bottom
+//   - isActive: bool (required)
+//
+// // Collection: properties
+// Document ID: auto-generated
+// Fields:
+//   - title: string (required)
+//   - price: string (required)
+//   - location: string (required)
+//   - type: string (required) - Flat, Villa, Plot, Commercial
+//   - description: string (required)
+//   - sellerId: string (required)
+//   - sellerName: string (required)
+//   - createdAt: string (required)
+//   - status: string (required) - available, sold
+//
+// Collection: chats
+// Document ID: auto-generated
+// Fields:
+//   - participants: list (required) - UIDs of buyer and seller
+//   - propertyId: string (required)
+//   - propertyTitle: string (required)
+//   - propertyImage: string (optional)
+//   - lastMessage: string (optional)
+//   - lastMessageAt: string (optional)
+//   - updatedAt: string (required)
+//   - sellerId: string (required)
+//   - buyerId: string (required)
+//   - sellerName: string (required)
+//   - buyerName: string (required)
+//
+// Collection: chats/{chatId}/messages
+// Document ID: auto-generated
+// Fields:
+//   - chatId: string (required)
+//   - senderId: string (required)
+//   - senderName: string (required)
+//   - text: string (required)
+//   - createdAt: string (required)
+//
+// Collection: appointments
+// Document ID: auto-generated
+// Fields:
+//   - propertyId: string (required)
+//   - propertyTitle: string (required)
+//   - propertyImage: string (optional)
+//   - sellerId: string (required)
+//   - buyerId: string (required)
+//   - sellerName: string (required)
+//   - buyerName: string (required)
+//   - date: string (required)
+//   - time: string (required)
+//   - status: string (required) - pending, confirmed, cancelled
+//   - createdAt: string (required)
+//   - message: string (optional)
+//
+// Collection: users/{userId}/favorites
+// Document ID: propertyId
+// Fields:
+//   - propertyId: string (required)
+//   - userId: string (required)
+//   - createdAt: string (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "dhandesaurav37@gmail.com" && request.auth.token.email_verified == true)
+        );
+    }
+
+    function isVerifiedSeller() {
+      return isAuthenticated() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'seller' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isVerifiedSeller == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidSection(data) {
+      return data.type is string && data.type.size() > 0 &&
+             data.title is string && data.title.size() > 0 &&
+             data.order is int &&
+             data.isActive is bool;
+    }
+
+    function isValidAd(data) {
+      return data.imageUrl is string && data.imageUrl.size() > 0 &&
+             data.position in ['top', 'mid', 'bottom'] &&
+             data.isActive is bool;
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.email is string && data.email.size() > 0 &&
+             data.role in ['admin', 'seller', 'user'] &&
+             data.isVerifiedSeller is bool &&
+             (!('displayName' in data) || data.displayName is string) &&
+             (!('createdAt' in data) || data.createdAt is string) &&
+             (!('fullName' in data) || data.fullName is string) &&
+             (!('mobileNumber' in data) || data.mobileNumber is string) &&
+             (!('businessName' in data) || data.businessName is string) &&
+             (!('businessMobileNumber' in data) || data.businessMobileNumber is string) &&
+             (!('officeAddress' in data) || data.officeAddress is string) &&
+             (!('businessPanGstin' in data) || data.businessPanGstin is string);
+    }
+
+    function isValidProperty(data) {
+      return data.title is string && data.title.size() > 0 &&
+             (data.price is string ? data.price.size() > 0 : data.price > 0) &&
+             data.location is string && data.location.size() > 0 &&
+             data.type in ['Flat', 'Villa', 'Plot', 'Commercial'] &&
+             data.category in ['Sale', 'Rent'] &&
+             data.description is string && data.description.size() > 0 &&
+             data.sellerId is string && data.sellerId.size() > 0 &&
+             data.status in ['available', 'sold'] &&
+             (!('bedrooms' in data) || data.bedrooms is number) &&
+             (!('bathrooms' in data) || data.bathrooms is number) &&
+             (!('area' in data) || data.area is string) &&
+             (!('images' in data) || data.images is list) &&
+             (!('video' in data) || data.video is string);
+    }
+
+    function isValidChat(data) {
+      return data.participants is list && data.participants.size() == 2 &&
+             data.propertyId is string &&
+             data.sellerId is string &&
+             data.buyerId is string &&
+             data.updatedAt is string &&
+             (!('sellerNotes' in data) || data.sellerNotes is string);
+    }
+
+    function isValidMessage(data) {
+      return data.chatId is string &&
+             data.senderId is string &&
+             data.text is string && data.text.size() > 0 &&
+             data.createdAt is string;
+    }
+
+    function isValidAppointment(data) {
+      return data.propertyId is string &&
+             data.sellerId is string &&
+             data.buyerId is string &&
+             data.date is string &&
+             data.time is string &&
+             data.status in ['pending', 'confirmed', 'cancelled'] &&
+             data.createdAt is string &&
+             (!('sellerNotes' in data) || data.sellerNotes is string);
+    }
+
+    function isValidFavorite(data) {
+      return data.propertyId is string &&
+             data.userId is string &&
+             data.createdAt is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Homepage Sections
+    match /homepage_sections/{sectionId} {
+      allow read: if true; // Publicly readable for the homepage
+      allow write: if isAdmin();
+    }
+
+    // Ads
+    match /ads/{adId} {
+      allow read: if true; // Publicly readable
+      allow write: if isAdmin();
+    }
+
+    // Properties
+    match /properties/{propertyId} {
+      allow read: if true; // Publicly readable
+      allow create: if (isVerifiedSeller() || isAdmin()) && isValidProperty(request.resource.data) && request.resource.data.sellerId == request.auth.uid;
+      allow update: if (isVerifiedSeller() && resource.data.sellerId == request.auth.uid && isValidProperty(request.resource.data)) || isAdmin();
+      allow delete: if (isVerifiedSeller() && resource.data.sellerId == request.auth.uid) || isAdmin();
+    }
+
+    // Users
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // Authenticated users can read profiles (for seller info)
+      
+      // Allow creation if:
+      // 1. User is creating their own profile
+      // 2. Data is valid
+      // 3. Role is 'user' or 'seller' (sellers start unverified)
+      // 4. OR the user is the designated admin (can create admin profile)
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+        (
+          (request.resource.data.role in ['user', 'seller'] && request.resource.data.isVerifiedSeller == false) || 
+          isAdmin()
+        );
+
+      // Allow update if:
+      // 1. User is admin
+      // 2. OR User is owner and NOT changing their role or verification status
+      allow update: if isAdmin() || 
+        (
+          isOwner(userId) && 
+          request.resource.data.role == resource.data.role && 
+          request.resource.data.isVerifiedSeller == resource.data.isVerifiedSeller &&
+          isValidUser(request.resource.data)
+        );
+        
+      allow delete: if isAdmin() || isOwner(userId);
+
+      match /favorites/{propertyId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidFavorite(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Chats
+    match /chats/{chatId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.buyerId || 
+        request.auth.uid == resource.data.sellerId || 
+        request.auth.uid in resource.data.participants ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.buyerId || isAdmin()) && isValidChat(request.resource.data);
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.buyerId || 
+        request.auth.uid == resource.data.sellerId || 
+        request.auth.uid in resource.data.participants ||
+        isAdmin()
+      ) && isValidChat(request.resource.data) && (
+        // Restrict sellerNotes update to seller or admin
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sellerNotes']) ||
+        request.auth.uid == resource.data.sellerId ||
+        isAdmin()
+      );
+      
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && (
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants ||
+          isAdmin()
+        );
+        allow create: if isAuthenticated() && (
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants ||
+          isAdmin()
+        ) && isValidMessage(request.resource.data);
+      }
+    }
+
+    // Appointments
+    match /appointments/{appointmentId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.buyerId || 
+        request.auth.uid == resource.data.sellerId ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (request.auth.uid == request.resource.data.buyerId || isAdmin()) && isValidAppointment(request.resource.data);
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.buyerId || 
+        request.auth.uid == resource.data.sellerId ||
+        isAdmin()
+      ) && isValidAppointment(request.resource.data) && (
+        // Restrict sellerNotes update to seller or admin
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sellerNotes']) ||
+        request.auth.uid == resource.data.sellerId ||
+        isAdmin()
+      );
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "HomepageSection": {
+      "title": "Homepage Section",
+      "description": "A configurable section on the homepage.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The type of section (e.g., hero, features, testimonials, ads, pricing, cta, footer)."
+        },
+        "title": {
+          "type": "string",
+          "description": "The main title of the section."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "The subtitle or description text."
+        },
+        "content": {
+          "type": "string",
+          "description": "JSON string for flexible content configuration."
+        },
+        "images": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Array of image URLs."
+        },
+        "ctaText": {
+          "type": "string",
+          "description": "Call to action button text."
+        },
+        "ctaLink": {
+          "type": "string",
+          "description": "Call to action button link."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display order of the section."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the section is visible."
+        }
+      },
+      "required": ["type", "order", "isActive"]
+    },
+    "Ad": {
+      "title": "Advertisement",
+      "description": "An advertisement banner or promo card.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the ad."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the banner image."
+        },
+        "redirectUrl": {
+          "type": "string",
+          "description": "URL to redirect to when clicked."
+        },
+        "position": {
+          "type": "string",
+          "description": "Placement on the homepage (top, mid, bottom)."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the ad is active."
+        }
+      },
+      "required": ["imageUrl", "position", "isActive"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "User account information including seller status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "seller", "user"] },
+        "isVerifiedSeller": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "fullName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "businessName": { "type": "string" },
+        "businessMobileNumber": { "type": "string" },
+        "officeAddress": { "type": "string" },
+        "businessPanGstin": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Property": {
+      "title": "Property Listing",
+      "description": "A property listed for sale or rent.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "location": { "type": "string" },
+        "type": { "type": "string", "enum": ["Flat", "Villa", "Plot", "Commercial"] },
+        "category": { "type": "string", "enum": ["Sale", "Rent"] },
+        "description": { "type": "string" },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "area": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["available", "sold"] },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "video": { "type": "string" }
+      },
+      "required": ["title", "price", "location", "type", "category", "description", "sellerId", "status"]
+    },
+    "Chat": {
+      "title": "Chat Session",
+      "description": "A chat session between a buyer and a seller.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "propertyId": { "type": "string" },
+        "propertyTitle": { "type": "string" },
+        "propertyImage": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "sellerId": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerNotes": { "type": "string", "description": "Private notes added by the seller about this inquiry." }
+      },
+      "required": ["participants", "propertyId", "sellerId", "buyerId", "updatedAt"]
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "A single message within a chat session.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "text", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Property Visit Appointment",
+      "description": "A scheduled visit for a property.",
+      "type": "object",
+      "properties": {
+        "propertyId": { "type": "string" },
+        "propertyTitle": { "type": "string" },
+        "propertyImage": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "message": { "type": "string" },
+        "sellerNotes": { "type": "string", "description": "Private notes added by the seller about this booking." }
+      },
+      "required": ["propertyId", "sellerId", "buyerId", "date", "time", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/homepage_sections/{sectionId}": {
+      "schema": "HomepageSection",
+      "description": "Collection of homepage sections."
+    },
+    "/ads/{adId}": {
+      "schema": "Ad",
+      "description": "Collection of advertisements."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and permissions."
+    },
+    "/properties/{propertyId}": {
+      "schema": "Property",
+      "description": "Collection of property listings."
+    },
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Collection of chat sessions."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Subcollection of messages in a chat."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Collection of property visit appointments."
+    }
+  }
+}

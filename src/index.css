@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@layer base {
+  .cursor-grab {
+    cursor: grab;
+  }
+  .cursor-grabbing {
+    cursor: grabbing;
+  }
+}
